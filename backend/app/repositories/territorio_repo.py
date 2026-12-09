@@ -1,3 +1,10 @@
+"""Repositorio territorial para persistencia y control de privacidad (Ley 1581).
+
+Gestiona la escritura atómica de los entregables (`resultados_riesgo.csv`,
+`plan_prevencion.csv`, `territorio.db`, `datos_app.json`) y aplica el
+aislamiento de datos personales según el rol (`consulta_publica` vs `funcionario`).
+"""
+
 import json
 import sqlite3
 from pathlib import Path
@@ -38,6 +45,8 @@ def _auditoria_publica(auditoria: dict[str, Any] | None) -> dict[str, Any]:
 
 
 class TerritorioRepository:
+    """Repositorio de lectura/escritura sobre SQLite, CSVs y snapshot JSON."""
+
     def __init__(self, output_dir: Path, data_dir: Path):
         self.output_dir = output_dir
         self.data_dir = data_dir
@@ -172,6 +181,7 @@ class TerritorioRepository:
         }
 
     def obtener_hogares_notificables_zona(self, id_zona: str) -> list[dict]:
+        """Consulta en SQLite los hogares de una zona con `acepta_notificaciones = 1`."""
         zona = str(id_zona).strip().upper()
         conexion = sqlite3.connect(self.db_path)
         try:

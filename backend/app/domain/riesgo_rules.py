@@ -1,3 +1,19 @@
+"""Reglas de negocio puras para evaluación de riesgo territorial y plan de prevención.
+
+Calcula el puntaje de riesgo (0–100) mediante la fórmula:
+    puntaje = (amenaza * (0.5 * v_fisica + 0.5 * v_social) * exposicion) ** 0.72 * 100
+
+Clasificación de niveles:
+    - Crítico: >= 75
+    - Alto: >= 50
+    - Medio: >= 25
+    - Bajo: < 25
+    - Sin dato: valores no finitos (NaN / Inf)
+
+Asigna además una de las 4 medidas zonales (`Reubicar`, `Mitigar`,
+`Vigilar y controlar ocupación`, `Comunicar`) y estima la reducción de predios críticos.
+"""
+
 import math
 from typing import Any
 

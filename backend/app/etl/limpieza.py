@@ -1,3 +1,13 @@
+"""Módulo de limpieza y auditoría de datos crudos de inmuebles (ZonaBQuilla).
+
+Corrige los 5 problemas conocidos de calidad en `inmuebles.csv`:
+1. Registros duplicados por `id_inmueble` (conserva el más completo).
+2. Coordenadas invertidas (`latitud < 0` y `longitud > 0`) y validación WGS84.
+3. Nombres de barrios en mayúsculas o con espaciado irregular.
+4. Valores nulos en `estado_estructural` y `material_predominante` (imputación por moda).
+5. Construcciones del año 2026 sin `fecha_ultima_visita`.
+"""
+
 import re
 from typing import Any
 

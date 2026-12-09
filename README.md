@@ -1,4 +1,4 @@
-# zonabquila
+# zonabquilla
 
 API de análisis de riesgo territorial, planes de prevención y alertas tempranas para el Reto "ZonaBQuilla".
 
@@ -29,4 +29,4 @@ uvicorn app.api.main:app --reload
 - `GET /api/alertas-lluvia`
 - `POST /api/simular-notificacion/{id_zona}`
 
-El rol `funcionario` puede protegerse definiendo `ZONABQUILA_FUNCIONARIO_API_KEY`; en ese caso se debe enviar el header `X-API-Key`. El detalle individual de hogares en la simulación de notificaciones solo se entrega con esa clave configurada y válida, conforme a la Ley 1581 de 2012.
+El rol `funcionario` puede protegerse definiendo `ZONABQUILLA_FUNCIONARIO_API_KEY`; en ese caso se debe enviar el header `X-API-Key`. El detalle individual de hogares en la simulación de notificaciones solo se entrega con esa clave configurada y válida, conforme a la Ley 1581 de 2012.

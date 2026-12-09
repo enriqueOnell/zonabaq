@@ -1,3 +1,10 @@
+"""Módulo de evaluación de alertas tempranas por precipitación horaria.
+
+Cruza las lecturas de `lluvia_horaria_sep2026.csv` con la cobertura de
+`estaciones_lluvia.csv`, los umbrales de `zonas_amenaza.geojson` y la
+autorización de notificaciones de `hogares.csv` (Ley 1581 de 2012).
+"""
+
 import math
 from typing import Any
 

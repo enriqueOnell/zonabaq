@@ -1,3 +1,10 @@
+"""Orquestador principal del pipeline ETL de ZonaBQuilla.
+
+Lee las fuentes crudas en `backend/data/`, ejecuta limpieza, cálculo de riesgo,
+plan de prevención por zona y alertas de lluvia, y persiste los 4 entregables
+en `backend/output/`.
+"""
+
 import json
 from pathlib import Path
 import pandas as pd
