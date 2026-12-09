@@ -1,0 +1,68 @@
+{
+  "skills": {
+    "fastapi-backend-builder": {
+      "commit": "fd45079ea5864d34083ef97d6f4427950f1f7510",
+      "computedHash": "bc0ec77252095ec2cbbbcb884478798d45a784b47cf2d00e8d9947b63abc2a62",
+      "skillPath": "skills/fastapi-backend-builder/SKILL.md",
+      "source": "NaveedTechLab/skills-library",
+      "sourceType": "github"
+    },
+    "fastapi-clean-architecture": {
+      "commit": "4737ab5dafb3bf8320ab33f94fd023e6d3dc1e3d",
+      "computedHash": "c2ff571937b9684873737a2592ddd67d3dcc134e1891160c9a831647221025f0",
+      "skillPath": "SKILL.md",
+      "source": "fulit103/fastapi-clean",
+      "sourceType": "github"
+    },
+    "leaflet": {
+      "commit": "185a9bdfdda776ceaf0eb6d24597d745e0dcd041",
+      "computedHash": "adde4ab6fc4cdc1d66483fd3876e15e0e9622e46ac59119fc38ccae68c196828",
+      "skillPath": "skills/leaflet/SKILL.md",
+      "source": "mapsnippets/leaflet-skill",
+      "sourceType": "github"
+    },
+    "project-scaffolding": {
+      "commit": "3e476f795562e655ebcde4a7fdc900d8e1a4e8f9",
+      "computedHash": "ba5389319bba684080ef4307e37a0767a25e64cdeb157f586c714b9aaf5dd3e6",
+      "skillPath": "project-scaffolding/SKILL.md",
+      "source": "hmohamed01/Claude-Code-Scaffolding-Skill",
+      "sourceType": "github"
+    },
+    "scaffolding-maintainer": {
+      "commit": "3e476f795562e655ebcde4a7fdc900d8e1a4e8f9",
+      "computedHash": "99371bab9e4ecffc552721c0089d584d36a7dc94d57f3a594324e4f968874905",
+      "skillPath": "scaffolding-maintainer/SKILL.md",
+      "source": "hmohamed01/Claude-Code-Scaffolding-Skill",
+      "sourceType": "github"
+    },
+    "svelte-code-writer": {
+      "commit": "5c3ad9bac30f332e3e539d0a36a2c7822c44def2",
+      "computedHash": "8eccb2e23091d482aeaca1c95db6c5aa34d055ac2d0c9797efbbecbe5a8e4fd0",
+      "skillPath": "tools/skills/svelte-code-writer/SKILL.md",
+      "source": "sveltejs/ai-tools",
+      "sourceType": "github"
+    },
+    "svelte-core-bestpractices": {
+      "commit": "5c3ad9bac30f332e3e539d0a36a2c7822c44def2",
+      "computedHash": "32070b91f54f92dba3f6e1739d82bf944c14e7a4a75cfe609a59bf1117c34338",
+      "skillPath": "tools/skills/svelte-core-bestpractices/SKILL.md",
+      "source": "sveltejs/ai-tools",
+      "sourceType": "github"
+    },
+    "svelte-mcp-feedback": {
+      "commit": "5c3ad9bac30f332e3e539d0a36a2c7822c44def2",
+      "computedHash": "f2b1f2873f394611c8c39567e982523c6dbf9a018125f92a3fb501eeca027248",
+      "skillPath": "tools/skills/svelte-mcp-feedback/SKILL.md",
+      "source": "sveltejs/ai-tools",
+      "sourceType": "github"
+    },
+    "tailwind": {
+      "commit": "f3c93184385b9960d9aa1a03968eb7d2d09b04c2",
+      "computedHash": "790a7277f94573179a81975af8b2b9d6be06f639c57e4dfcfc5442057df062d6",
+      "skillPath": "skills/tailwind/SKILL.md",
+      "source": "HJewkes/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

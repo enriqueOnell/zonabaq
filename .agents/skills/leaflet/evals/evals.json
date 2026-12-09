@@ -1,0 +1,36 @@
+{
+  "skill_name": "leaflet",
+  "version": "1.1.0",
+  "evals": [
+    {
+      "id": 1,
+      "name": "High-Resolution Web Map Quickstart",
+      "prompt": "Create a full-screen interactive map in Leaflet with crisp high-resolution tiles, zoom navigation controls, and proper attributions.",
+      "expected_output": "A complete HTML page importing Leaflet 1.9.4 CSS and JS, with an explicit 100vh map container, initializing L.map with center in [lat, lng] format, adding L.tileLayer with tileSize: 512, zoomOffset: -1 (using MapTiler high-DPI tiles), and required copyright attributions."
+    },
+    {
+      "id": 2,
+      "name": "Interactive Demographic Choropleth Map",
+      "prompt": "Build an interactive demographic choropleth map in Leaflet with color brackets, a legend box, and hover highlight tooltips.",
+      "expected_output": "A complete HTML file loading a polygon GeoJSON dataset, a getColor helper function mapping density values to color hex codes, L.geoJSON with style and onEachFeature mouseover/mouseout listeners, and an L.control legend."
+    },
+    {
+      "id": 3,
+      "name": "Marker Clustering with Popups",
+      "prompt": "Create a Leaflet map clustering 1,000 store locations with animated cluster bubbles and popup details on marker click.",
+      "expected_output": "A standalone page loading Leaflet 1.9.4 and leaflet.markercluster, initializing L.markerClusterGroup(), adding markers with L.marker and bindPopup, and adding the cluster group to the map."
+    },
+    {
+      "id": 4,
+      "name": "Animated Route Polyline",
+      "prompt": "Create an animated marching delivery route line on a Leaflet map showing motion direction along coordinates.",
+      "expected_output": "A web page loading Leaflet and leaflet-ant-path plugin, instantiating L.polyline.antPath with GPS coordinates, configuring pulseColor, delay, dashArray, and adding to the map."
+    },
+    {
+      "id": 5,
+      "name": "Split-Screen Satellite Swipe Comparison",
+      "prompt": "Create an interactive split-screen swipe comparison slider in Leaflet between satellite imagery and a street map.",
+      "expected_output": "A web page with two L.tileLayer instances (streets and satellite), loading leaflet-side-by-side plugin, calling L.control.sideBySide(leftLayer, rightLayer).addTo(map)."
+    }
+  ]
+}
