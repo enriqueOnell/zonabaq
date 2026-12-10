@@ -1,296 +1,372 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+/*
+ * ZonaBQuilla — sistema visual Material 3 (web).
+ * Tokens y tipografía tomados de frontend/DESIGN.md.
+ * Los roles --m3c-* base se generan en src/theme.css (scripts/generar-tema.mjs);
+ * aquí se fijan los hex exactos del diseño y se añaden los tokens propios del
+ * producto (riesgo, radios, sombras, tipografía).
+ */
+@import "m3-svelte/etc/styles.css";
+@import "m3-svelte/etc/recommended-styles.css";
+@import "./theme.css";
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+@function --m3-density(--size) {
+  result: var(--size);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
+/* El diseño es light-mode por decisión de producto. */
+:root {
+  color-scheme: light;
+}
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+/* ---- Roles exactos de DESIGN.md ---------------------------------------- */
+:root {
+  --m3c-primary: #1d4ed8;
+  --m3c-on-primary: #ffffff;
+  --m3c-primary-container: #dbeafe;
+  --m3c-on-primary-container: #1e3a8a;
+  --m3c-primary-container-subtle: #eff6ff;
+  --m3c-on-primary-container-subtle: #1e40af;
+  --m3c-primary-dim: #1e40af;
+  --m3c-primary-fixed: #dbeafe;
+  --m3c-primary-fixed-dim: #bfdbfe;
+  --m3c-on-primary-fixed: #172554;
+  --m3c-on-primary-fixed-variant: #1e40af;
+  --m3c-inverse-primary: #93c5fd;
+  --m3c-on-on-primary: #ffffff;
+
+  --m3c-secondary: #35437b;
+  --m3c-on-secondary: #ffffff;
+  --m3c-secondary-container: #e0e7ff;
+  --m3c-on-secondary-container: #1e293b;
+  --m3c-secondary-container-subtle: #eef2ff;
+  --m3c-on-secondary-container-subtle: #3730a3;
+  --m3c-secondary-dim: #2a3560;
+  --m3c-secondary-fixed: #e0e7ff;
+  --m3c-secondary-fixed-dim: #c7d2fe;
+  --m3c-on-secondary-fixed: #1e1b4b;
+  --m3c-on-secondary-fixed-variant: #3730a3;
+
+  --m3c-tertiary: #0f766e;
+  --m3c-on-tertiary: #ffffff;
+  --m3c-tertiary-container: #ccfbf1;
+  --m3c-on-tertiary-container: #134e4a;
+  --m3c-tertiary-container-subtle: #f0fdfa;
+  --m3c-on-tertiary-container-subtle: #115e59;
+  --m3c-tertiary-dim: #115e59;
+  --m3c-tertiary-fixed: #ccfbf1;
+  --m3c-tertiary-fixed-dim: #99f6e4;
+  --m3c-on-tertiary-fixed: #042f2e;
+  --m3c-on-tertiary-fixed-variant: #0f766e;
+
+  --m3c-error: #b91c1c;
+  --m3c-on-error: #ffffff;
+  --m3c-error-container: #fee2e2;
+  --m3c-on-error-container: #991b1b;
+  --m3c-error-container-subtle: #fef2f2;
+  --m3c-on-error-container-subtle: #991b1b;
+  --m3c-error-dim: #991b1b;
+
+  --m3c-surface: #f8fafc;
+  --m3c-surface-bright: #ffffff;
+  --m3c-surface-dim: #e2e8f0;
+  --m3c-surface-container-lowest: #ffffff;
+  --m3c-surface-container-low: #f1f5f9;
+  --m3c-surface-container: #e2e8f0;
+  --m3c-surface-container-high: #cbd5e1;
+  --m3c-surface-container-highest: #b7c4d4;
+  --m3c-on-surface: #0f172a;
+  --m3c-on-surface-variant: #475569;
+  --m3c-on-surface-container: #0f172a;
+  --m3c-outline: #64748b;
+  --m3c-outline-variant: #cbd5e1;
+  --m3c-inverse-surface: #1e293b;
+  --m3c-inverse-on-surface: #f8fafc;
+  --m3c-shadow: #0f172a;
+  --m3c-scrim: #000000;
+}
+
+/* ---- Tokens propios de ZonaBQuilla ------------------------------------ */
+:root {
+  --zb-riesgo-critico: #dc2626;
+  --zb-riesgo-critico-bg: #fef2f2;
+  --zb-riesgo-critico-texto: #991b1b;
+  --zb-riesgo-alto: #ea580c;
+  --zb-riesgo-alto-bg: #fff7ed;
+  --zb-riesgo-alto-texto: #9a3412;
+  --zb-riesgo-medio: #ca8a04;
+  --zb-riesgo-medio-bg: #fefce8;
+  --zb-riesgo-medio-texto: #854d0e;
+  --zb-riesgo-bajo: #16a34a;
+  --zb-riesgo-bajo-bg: #f0fdf4;
+  --zb-riesgo-bajo-texto: #166534;
+  --zb-riesgo-sin-dato: #64748b;
+  --zb-riesgo-sin-dato-bg: #f1f5f9;
+  --zb-riesgo-sin-dato-texto: #334155;
+
+  --zb-amenaza-alta: #dc2626;
+  --zb-amenaza-media: #ea580c;
+  --zb-amenaza-baja: #ca8a04;
+  --zb-cauce: #2563eb;
+
+  --zb-radius-xs: 4px;
+  --zb-radius-sm: 8px;
+  --zb-radius-md: 12px;
+  --zb-radius-lg: 16px;
+  --zb-radius-xl: 28px;
+  --zb-radius-full: 9999px;
+
+  --zb-space-xs: 4px;
+  --zb-space-sm: 8px;
+  --zb-space-md: 16px;
+  --zb-space-lg: 20px;
+  --zb-space-xl: 24px;
+  --zb-space-2xl: 32px;
+
+  --zb-shadow-flotante: 0 8px 24px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.06);
+  --zb-shadow-hoja: 0 8px 24px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --zb-elevacion-3: 0 8px 24px -4px rgba(15, 23, 42, 0.12), 0 2px 8px -2px rgba(15, 23, 42, 0.08);
+
+  --zb-font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --zb-font-body: "Roboto", system-ui, -apple-system, sans-serif;
+
+  --zb-motion-estado: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --zb-motion-hoja: 250ms cubic-bezier(0.2, 0, 0, 1);
+
+  --zb-topbar-alto: 64px;
+  --zb-sidebar-ancho: 372px;
+}
+
+/* ---- Tipografía -------------------------------------------------------- */
+.zb-display-lg {
+  font-family: var(--zb-font-display);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: -0.5px;
+}
+
+.zb-headline-lg {
+  font-family: var(--zb-font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 36px;
+  letter-spacing: -0.25px;
+}
+
+.zb-headline-md {
+  font-family: var(--zb-font-display);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.zb-title-lg {
+  font-family: var(--zb-font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.zb-title-md {
+  font-family: var(--zb-font-display);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: 0.1px;
+}
+
+.zb-title-sm {
+  font-family: var(--zb-font-display);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0.1px;
+}
+
+.zb-body-lg {
+  font-family: var(--zb-font-body);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  letter-spacing: 0.15px;
+}
+
+.zb-body-md {
+  font-family: var(--zb-font-body);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: 0.2px;
+}
+
+.zb-body-sm {
+  font-family: var(--zb-font-body);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: 0.25px;
+}
+
+.zb-label-lg {
+  font-family: var(--zb-font-body);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0.1px;
+}
+
+.zb-label-md {
+  font-family: var(--zb-font-body);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.4px;
+}
+
+.zb-label-sm {
+  font-family: var(--zb-font-body);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.4px;
+}
+
+.zb-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ---- Base -------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
 }
 
 body {
-  margin: 0;
+  background-color: var(--m3c-surface);
+  color: var(--m3c-on-surface);
+  font-family: var(--zb-font-body);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.2px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+#app {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
+h2,
+h3,
+h4,
 p {
   margin: 0;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+/* Los componentes propios no usan .m3-container, así que se refuerza el foco. */
+:focus-visible {
+  outline: 2px solid var(--m3c-primary);
+  outline-offset: 2px;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+::selection {
+  background-color: var(--m3c-primary-container);
+  color: var(--m3c-on-primary-container);
 }
 
-.counter {
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-  margin-bottom: 24px;
-
-  &:hover {
-    border-color: var(--accent-border);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
+/* Scrollbars discretas al estilo del sistema. */
+.zb-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--m3c-outline-variant) transparent;
 }
 
-.hero {
-  position: relative;
-
-  .base,
-  .framework,
-  .vite {
-    inset-inline: 0;
-    margin: 0 auto;
-  }
-
-  .base {
-    width: 170px;
-    position: relative;
-    z-index: 0;
-  }
-
-  .framework,
-  .vite {
-    position: absolute;
-  }
-
-  .framework {
-    z-index: 1;
-    top: 34px;
-    height: 28px;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
-  }
-
-  .vite {
-    z-index: 0;
-    top: 107px;
-    height: 26px;
-    width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
-  }
+.zb-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
 
-#app {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+.zb-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--m3c-outline-variant);
+  border-radius: var(--zb-radius-full);
 }
 
-#center {
-  display: flex;
-  flex-direction: column;
-  gap: 25px;
-  place-content: center;
-  place-items: center;
-  flex-grow: 1;
-
-  @media (max-width: 1024px) {
-    padding: 32px 20px 24px;
-    gap: 18px;
-  }
+.zb-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-#next-steps {
-  display: flex;
-  border-top: 1px solid var(--border);
-  text-align: left;
-
-  & > div {
-    flex: 1 1 0;
-    padding: 32px;
-    @media (max-width: 1024px) {
-      padding: 24px 20px;
-    }
-  }
-
-  .icon {
-    margin-bottom: 16px;
-    width: 22px;
-    height: 22px;
-  }
-
-  @media (max-width: 1024px) {
-    flex-direction: column;
-    text-align: center;
-  }
+/* ---- Ajustes de Leaflet ------------------------------------------------ */
+.leaflet-container {
+  font-family: var(--zb-font-body);
+  background-color: var(--m3c-surface-container-low);
+  outline: none;
 }
 
-#docs {
-  border-right: 1px solid var(--border);
-
-  @media (max-width: 1024px) {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
+.leaflet-control-attribution {
+  background-color: color-mix(in srgb, var(--m3c-surface-container-lowest) 85%, transparent);
+  color: var(--m3c-on-surface-variant);
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: var(--zb-radius-sm) 0 0 0;
 }
 
-#next-steps ul {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  gap: 8px;
-  margin: 32px 0 0;
-
-  .logo {
-    height: 18px;
-  }
-
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
-    display: flex;
-    padding: 6px 12px;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
-    }
-
-    a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
-  }
+.leaflet-control-attribution a {
+  color: var(--m3c-primary);
 }
 
-#spacer {
-  height: 88px;
-  border-top: 1px solid var(--border);
-  @media (max-width: 1024px) {
-    height: 48px;
-  }
+.leaflet-bar {
+  border: 1px solid var(--m3c-outline-variant) !important;
+  border-radius: var(--zb-radius-md) !important;
+  overflow: hidden;
+  box-shadow: var(--zb-shadow-flotante) !important;
 }
 
-.ticks {
-  position: relative;
-  width: 100%;
+.leaflet-bar a {
+  background-color: var(--m3c-surface-container-lowest);
+  color: var(--m3c-on-surface);
+  border-bottom-color: var(--m3c-outline-variant) !important;
+}
 
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: -4.5px;
-    border: 5px solid transparent;
-  }
+.leaflet-bar a:hover {
+  background-color: var(--m3c-surface-container-low);
+}
 
-  &::before {
-    left: 0;
-    border-left-color: var(--border);
-  }
-  &::after {
-    right: 0;
-    border-right-color: var(--border);
+.leaflet-tooltip.zb-tooltip {
+  background-color: var(--m3c-surface-container-lowest);
+  border: 1px solid var(--m3c-outline-variant);
+  border-radius: var(--zb-radius-md);
+  box-shadow: var(--zb-shadow-flotante);
+  color: var(--m3c-on-surface);
+  font-family: var(--zb-font-body);
+  font-size: 12px;
+  line-height: 16px;
+  padding: 8px 10px;
+}
+
+.leaflet-tooltip.zb-tooltip::before {
+  border-top-color: var(--m3c-surface-container-lowest);
+}
+
+/* ---- Movimiento reducido ---------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

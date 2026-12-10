@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Hackathon API for territorial risk analysis, prevention plans, and rain alerts ("ZonaBQuilla"). Python 3.14 + FastAPI + pandas backend only. `frontend/` and `docs/` are empty scaffolds (no `package.json` yet) — do not assume a frontend framework exists.
+Hackathon API for territorial risk analysis, prevention plans, and rain alerts ("ZonaBQuilla"). Python 3.14 + FastAPI + pandas backend. `frontend/` is a Svelte 5 + Vite + m3-svelte + Leaflet desktop app with the Phase 1 funcionario view (`mapa`, `plan`, `alertas`); run its commands from `frontend/` with npm and see `frontend/README.md`. `docs/` is still an empty scaffold.
 
 Code, identifiers, comments, and user-facing strings are in Spanish. Keep them that way.
 
