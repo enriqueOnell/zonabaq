@@ -336,4 +336,54 @@
       min-height: 520px;
     }
   }
+
+  @media (max-width: 640px) {
+    .vista {
+      padding: var(--zb-space-md);
+    }
+
+    .mapa-vista {
+      gap: var(--zb-space-md);
+    }
+
+    .lateral {
+      display: contents;
+      order: 0;
+      max-height: none;
+      overflow: visible;
+      padding-right: 0;
+    }
+
+    .lateral > :global(*) {
+      order: 3;
+    }
+
+    .kpis,
+    .kpis.publico {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--zb-space-sm);
+    }
+
+    .kpis :global(.kpi) {
+      padding: 12px;
+    }
+
+    .lateral > .kpis {
+      order: 0;
+    }
+
+    .lateral > :global(.filtros) {
+      order: 2;
+    }
+
+    .kpis.publico > :global(.kpi:last-child) {
+      grid-column: auto;
+    }
+
+    .lienzo {
+      order: 1;
+      height: 50vh;
+      min-height: 360px;
+    }
+  }
 </style>

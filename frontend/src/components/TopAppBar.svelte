@@ -174,4 +174,55 @@
       display: none;
     }
   }
+
+  @media (max-width: 640px) {
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: 50px 44px;
+      gap: 0 var(--zb-space-sm);
+      height: auto;
+      min-height: 0;
+      padding: 6px var(--zb-space-md) 0;
+    }
+
+    .marca {
+      grid-column: 1;
+      grid-row: 1;
+      min-width: 0;
+    }
+
+    .nombre {
+      display: inline;
+      font-size: 18px;
+    }
+
+    .topbar :global(.segmented) {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+      max-width: 100%;
+    }
+
+    .topbar :global(.segmento) {
+      min-height: 44px;
+      padding: 6px 10px;
+    }
+
+    .tabs {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      width: 100%;
+      min-height: 44px;
+      align-self: stretch;
+      white-space: nowrap;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tab {
+      min-height: 44px;
+      flex: 0 0 auto;
+    }
+  }
 </style>

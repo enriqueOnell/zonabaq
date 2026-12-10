@@ -137,4 +137,10 @@
     padding-top: var(--zb-space-xs);
     border-top: 1px solid var(--m3c-surface-container);
   }
+
+  @media (max-width: 640px) {
+    .cifras {
+      grid-template-columns: 1fr;
+    }
+  }
 </style>

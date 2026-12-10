@@ -52,6 +52,13 @@
     tick().then(() => botonCerrar?.focus())
   })
 
+  /** @param {KeyboardEvent} evento */
+  function manejarTecla(evento) {
+    if (evento.key !== 'Escape' || !inmueble) return
+    evento.preventDefault()
+    territorio.cerrarDetalle()
+  }
+
   const atributos = $derived(
     inmueble
       ? [
@@ -83,7 +90,15 @@
   )
 </script>
 
+<svelte:window onkeydown={manejarTecla} />
+
 {#if inmueble}
+  <button
+    type="button"
+    class="fondo-hoja"
+    aria-label="Cerrar detalle del inmueble"
+    onclick={() => territorio.cerrarDetalle()}
+  ></button>
   <div
     class="hoja zb-scroll"
     role="dialog"
@@ -184,6 +199,10 @@
     background-color: var(--m3c-surface-container-lowest);
     box-shadow: var(--zb-elevacion-3);
     overflow-y: auto;
+  }
+
+  .fondo-hoja {
+    display: none;
   }
 
   .hoja-cabecera {
@@ -344,5 +363,43 @@
     display: flex;
     margin-top: auto;
     padding-top: var(--zb-space-sm);
+  }
+
+  @media (max-width: 640px) {
+    .fondo-hoja {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      background: rgba(15, 23, 42, 0.38);
+      cursor: pointer;
+    }
+
+    .hoja {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 1000;
+      width: 100%;
+      max-width: none;
+      max-height: 78vh;
+      padding: var(--zb-space-md) var(--zb-space-md)
+        calc(var(--zb-space-md) + env(safe-area-inset-bottom));
+      border-radius: 28px 28px 0 0;
+      gap: var(--zb-space-md);
+    }
+
+    .hoja::before {
+      content: '';
+      align-self: center;
+      width: 32px;
+      height: 4px;
+      margin-bottom: calc(-1 * var(--zb-space-xs));
+      border-radius: var(--zb-radius-full);
+      background-color: var(--m3c-outline-variant);
+    }
   }
 </style>

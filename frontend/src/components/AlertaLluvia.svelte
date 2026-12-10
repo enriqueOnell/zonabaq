@@ -493,4 +493,24 @@
     gap: 6px;
     color: var(--m3c-on-surface-variant);
   }
+
+  @media (max-width: 640px) {
+    .alertas {
+      gap: var(--zb-space-md);
+    }
+
+    .alertas-cabecera {
+      align-items: flex-start;
+      gap: var(--zb-space-md);
+    }
+
+    .estaciones {
+      grid-template-columns: 1fr;
+      gap: var(--zb-space-md);
+    }
+
+    .estacion {
+      padding: var(--zb-space-md);
+    }
+  }
 </style>
