@@ -76,7 +76,7 @@
   .topbar {
     position: sticky;
     top: 0;
-    z-index: 30;
+    z-index: 1100;
     display: flex;
     align-items: center;
     justify-content: space-between;
