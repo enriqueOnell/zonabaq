@@ -197,16 +197,11 @@
       font-size: 18px;
     }
 
-    .topbar :global(.segmented) {
+    .topbar :global(.selector-rol) {
       grid-column: 2;
       grid-row: 1;
       justify-self: end;
       max-width: 100%;
-    }
-
-    .topbar :global(.segmento) {
-      min-height: 44px;
-      padding: 6px 10px;
     }
 
     .tabs {
