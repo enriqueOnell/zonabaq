@@ -31,7 +31,7 @@
   let capaInmuebles = null
   /** @type {L.LayerGroup | null} */
   let capaEtiquetas = null
-  /** @type {L.Canvas | null} */
+  /** @type {L.Renderer | null} */
   let lienzoInmuebles = null
   let zonaPrevia = ''
 
@@ -166,10 +166,14 @@
       { maxZoom: ZOOM_MAXIMO, attribution: atribucion },
     ).addTo(instancia)
 
+    // Orden explícito de panes: base (200) < zonasPane (350) < rotulos (400) < prediosPane (450).
+    const paneZonas = instancia.createPane('zonasPane')
+    paneZonas.style.zIndex = '350'
+
     instancia.createPane('rotulos')
     const paneRotulos = instancia.getPane('rotulos')
     if (paneRotulos) {
-      paneRotulos.style.zIndex = '450'
+      paneRotulos.style.zIndex = '400'
       paneRotulos.style.pointerEvents = 'none'
     }
     L.tileLayer(
@@ -177,9 +181,14 @@
       { pane: 'rotulos', maxZoom: ZOOM_MAXIMO },
     ).addTo(instancia)
 
+    const panePredios = instancia.createPane('prediosPane')
+    panePredios.style.zIndex = '450'
+
     L.control.zoom({ position: 'topleft' }).addTo(instancia)
 
-    lienzoInmuebles = L.canvas({ padding: 0.5 })
+    // SVG en prediosPane permite que las áreas libres sin punto dejen pasar
+    // clics y hover hacia zonasPane (350) debajo.
+    lienzoInmuebles = L.svg({ padding: 0.5, pane: 'prediosPane' })
     capaInmuebles = L.layerGroup().addTo(instancia)
     mapa = instancia
 
@@ -227,6 +236,8 @@
     }
 
     const capa = L.geoJSON(geojson, {
+      pane: 'zonasPane',
+      interactive: true,
       filter: (feature) => {
         if (!esPublico) return true
         if (esCauce(feature)) return true
@@ -265,7 +276,8 @@
     capaZonas = capa
   })
 
-  // Inmuebles filtrados, en un renderer de canvas para sostener 910 puntos.
+  // Inmuebles filtrados, renderizados en SVG dentro de prediosPane para dejar
+  // pasar clics hacia zonasPane en las áreas libres sin punto.
   // La consulta pública nunca dibuja predios individuales.
   $effect(() => {
     const instancia = mapa
@@ -277,6 +289,9 @@
     capaInmuebles.clearLayers()
     if (esPublico) return
 
+    /** @type {L.CircleMarker | null} */
+    let marcadorActivo = null
+
     for (const inmueble of lista) {
       const lat = Number(inmueble.latitud)
       const lon = Number(inmueble.longitud)
@@ -285,6 +300,7 @@
       const nivel = estiloNivel(inmueble.nivel)
       const activo = inmueble.id_inmueble === seleccionado
       const marcador = L.circleMarker([lat, lon], {
+        pane: 'prediosPane',
         renderer: lienzoInmuebles,
         radius: activo ? 8.5 : nivel.clave === 'Crítico' ? 7 : 5.5,
         color: activo ? '#1d4ed8' : '#ffffff',
@@ -299,8 +315,17 @@
         direction: 'top',
         offset: [0, -4],
       })
-      marcador.on('click', () => territorio.seleccionar(inmueble.id_inmueble))
+      marcador.on('click', (e) => {
+        L.DomEvent.stopPropagation(e)
+        territorio.seleccionar(inmueble.id_inmueble)
+      })
       marcador.addTo(capaInmuebles)
+      marcador.bringToFront()
+      if (activo) marcadorActivo = marcador
+    }
+
+    if (marcadorActivo) {
+      marcadorActivo.bringToFront()
     }
   })
 
