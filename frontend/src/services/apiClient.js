@@ -77,10 +77,26 @@ async function peticion(ruta, { metodo = 'GET', apiKey, timeoutMs = TIEMPO_LIMIT
 }
 
 /**
+ * Copia pública del reporte de auditoría: elimina listas y claves de IDs
+ * individuales (Ley 1581). Se usa tanto con la API como con el snapshot.
+ * @param {any} auditoria
+ */
+function auditoriaPublica(auditoria) {
+  if (!auditoria || typeof auditoria !== 'object') return {}
+  /** @type {Record<string, any>} */
+  const resultado = {}
+  for (const [clave, valor] of Object.entries(auditoria)) {
+    if (clave.endsWith('_ids') || Array.isArray(valor)) continue
+    resultado[clave] = valor
+  }
+  return resultado
+}
+
+/**
  * @param {{ rol?: string, apiKey?: string }} [opciones]
  * @returns {Promise<ReturnType<typeof normalizar>>}
  */
-async function cargarDesdeApi({ rol = 'funcionario', apiKey } = {}) {
+async function cargarDesdeApi({ rol = 'consulta_publica', apiKey } = {}) {
   const [territorio, plan, alertas] = await Promise.all([
     peticion(`/api/territorio?rol=${encodeURIComponent(rol)}`, { apiKey }),
     peticion('/api/plan-prevencion', { apiKey }),
@@ -90,6 +106,7 @@ async function cargarDesdeApi({ rol = 'funcionario', apiKey } = {}) {
   return normalizar(
     {
       rol: territorio?.rol ?? rol,
+      aviso_privacidad: territorio?.aviso_privacidad,
       inmuebles: territorio?.inmuebles,
       plan_prevencion: plan?.plan ?? territorio?.plan_prevencion,
       alertas_lluvia: alertas?.alertas ?? territorio?.alertas_lluvia,
@@ -100,8 +117,14 @@ async function cargarDesdeApi({ rol = 'funcionario', apiKey } = {}) {
   )
 }
 
-/** Snapshot local: mismo contrato, sin `rol` ni `aviso_privacidad`. */
-async function cargarDesdeRespaldo(motivo) {
+/**
+ * Snapshot local: mismo contrato, sin `rol` ni `aviso_privacidad`.
+ * En consulta pública se vacían los inmuebles y se depura la auditoría para
+ * que el respaldo nunca exponga datos personales.
+ * @param {string} motivo
+ * @param {string} [rol]
+ */
+async function cargarDesdeRespaldo(motivo, rol = 'consulta_publica') {
   let respuesta
   try {
     respuesta = await fetch(RUTA_RESPALDO, { headers: { Accept: 'application/json' } })
@@ -113,10 +136,14 @@ async function cargarDesdeRespaldo(motivo) {
   }
 
   const snapshot = await respuesta.json()
+  const esPublico = rol !== 'funcionario'
   return normalizar(
     {
-      rol: 'funcionario',
-      inmuebles: snapshot?.inmuebles,
+      rol: esPublico ? 'consulta_publica' : 'funcionario',
+      aviso_privacidad: esPublico
+        ? 'Vista agregada por zona conforme a la Ley 1581 de 2012 (Habeas Data).'
+        : null,
+      inmuebles: esPublico ? [] : snapshot?.inmuebles,
       plan_prevencion: snapshot?.plan_prevencion,
       alertas_lluvia: snapshot?.alertas_lluvia,
       geojson: snapshot?.geojson,
@@ -132,14 +159,20 @@ async function cargarDesdeRespaldo(motivo) {
  * @param {{ fuente: 'api' | 'respaldo', aviso: string | null }} meta
  */
 function normalizar(crudo, meta) {
-  const inmuebles = Array.isArray(crudo.inmuebles) ? crudo.inmuebles : []
+  const rol = crudo.rol === 'funcionario' ? 'funcionario' : 'consulta_publica'
+  const esPublico = rol !== 'funcionario'
+  // Fail-closed: cualquier rol distinto de funcionario entrega cero inmuebles
+  // y una auditoría sin listas de IDs, incluso si la fuente trae más datos.
+  const inmuebles = !esPublico && Array.isArray(crudo.inmuebles) ? crudo.inmuebles : []
   const plan = Array.isArray(crudo.plan_prevencion) ? crudo.plan_prevencion : []
   const alertas = Array.isArray(crudo.alertas_lluvia) ? crudo.alertas_lluvia : []
   const geojson = crudo.geojson && Array.isArray(crudo.geojson.features)
     ? crudo.geojson
     : { type: 'FeatureCollection', features: [] }
   const auditoria = crudo.auditoria_limpieza && typeof crudo.auditoria_limpieza === 'object'
-    ? crudo.auditoria_limpieza
+    ? esPublico
+      ? auditoriaPublica(crudo.auditoria_limpieza)
+      : crudo.auditoria_limpieza
     : {}
 
   if (inmuebles.length === 0 && plan.length === 0) {
@@ -147,7 +180,8 @@ function normalizar(crudo, meta) {
   }
 
   return {
-    rol: crudo.rol ?? 'funcionario',
+    rol,
+    privacidad: crudo.aviso_privacidad ?? null,
     inmuebles,
     plan,
     alertas,
@@ -160,10 +194,10 @@ function normalizar(crudo, meta) {
 }
 
 /**
- * Carga el territorio completo (vista funcionario) con respaldo automático.
+ * Carga el territorio según el rol (`consulta_publica` por defecto).
  * @param {{ rol?: string, apiKey?: string }} [opciones]
  */
-export async function cargarTerritorio({ rol = 'funcionario', apiKey } = {}) {
+export async function cargarTerritorio({ rol = 'consulta_publica', apiKey } = {}) {
   try {
     return await cargarDesdeApi({ rol, apiKey })
   } catch (error) {
@@ -172,9 +206,15 @@ export async function cargarTerritorio({ rol = 'funcionario', apiKey } = {}) {
     if (error.tipo === 'autorizacion') {
       return cargarDesdeRespaldo(
         'El servidor exige clave de funcionario; se muestran los datos locales del snapshot.',
+        rol,
       )
     }
-    return cargarDesdeRespaldo('La API local no está disponible; se muestran los datos del snapshot.')
+    return cargarDesdeRespaldo(
+      rol === 'funcionario'
+        ? 'La API local no está disponible; se muestran los datos del snapshot.'
+        : 'La API local no está disponible; se muestran los datos agregados del snapshot.',
+      rol,
+    )
   }
 }
 

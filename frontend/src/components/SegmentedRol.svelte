@@ -1,8 +1,8 @@
 <script>
   import { ROLES } from '../lib/etiquetas.js'
 
-  /** @type {{ valor: 'funcionario' | 'publico', onchange?: (valor: string) => void }} */
-  let { valor = 'funcionario', onchange = () => {} } = $props()
+  /** @type {{ valor: 'funcionario' | 'consulta_publica', onchange?: (valor: string) => void }} */
+  let { valor = 'consulta_publica', onchange = () => {} } = $props()
 
   /**
    * @param {string} opcion
@@ -20,8 +20,6 @@
       class="segmento"
       class:activo={valor === rol.valor}
       aria-pressed={valor === rol.valor}
-      disabled={rol.valor === 'publico'}
-      title={rol.valor === 'publico' ? 'Vista pública disponible en la Fase 2' : undefined}
       onclick={() => elegir(rol.valor)}
     >
       {rol.etiqueta}

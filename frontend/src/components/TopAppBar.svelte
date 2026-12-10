@@ -1,16 +1,18 @@
 <script>
-  import { VISTAS } from '../lib/etiquetas.js'
+  import { vistasPorRol } from '../lib/etiquetas.js'
   import SegmentedRol from './SegmentedRol.svelte'
 
   /**
    * @type {{
    *   vista: 'mapa' | 'plan' | 'alertas',
-   *   rol: 'funcionario' | 'publico',
+   *   rol: 'funcionario' | 'consulta_publica',
    *   onVista: (vista: string) => void,
    *   onRol: (rol: string) => void,
    * }}
    */
   let { vista, rol, onVista, onRol } = $props()
+
+  const vistas = $derived(vistasPorRol(rol))
 
   /** @type {HTMLButtonElement[]} */
   let botones = []
@@ -24,8 +26,8 @@
     const paso = evento.key === 'ArrowRight' ? 1 : evento.key === 'ArrowLeft' ? -1 : 0
     if (paso === 0) return
     evento.preventDefault()
-    const destino = (indice + paso + VISTAS.length) % VISTAS.length
-    onVista(VISTAS[destino].valor)
+    const destino = (indice + paso + vistas.length) % vistas.length
+    onVista(vistas[destino].valor)
     botones[destino]?.focus()
   }
 </script>
@@ -48,7 +50,7 @@
   </div>
 
   <div class="tabs" role="tablist" aria-label="Navegación principal">
-    {#each VISTAS as item, indice (item.valor)}
+    {#each vistas as item, indice (item.valor)}
       <button
         bind:this={botones[indice]}
         type="button"

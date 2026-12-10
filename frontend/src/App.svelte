@@ -4,14 +4,18 @@
   import iconCritico from '@ktibow/iconset-material-symbols/warning.js'
   import iconPersonas from '@ktibow/iconset-material-symbols/groups.js'
   import iconObras from '@ktibow/iconset-material-symbols/construction.js'
+  import iconZonas from '@ktibow/iconset-material-symbols/layers.js'
+  import iconClima from '@ktibow/iconset-material-symbols/umbrella.js'
   import { numero } from './lib/formato.js'
   import { territorio } from './state/territorio.svelte.js'
   import TopAppBar from './components/TopAppBar.svelte'
   import KpiCard from './components/KpiCard.svelte'
   import FiltrosPanel from './components/FiltrosPanel.svelte'
   import RankingPrioridad from './components/RankingPrioridad.svelte'
+  import ListaZonas from './components/ListaZonas.svelte'
   import Mapa from './components/Mapa.svelte'
   import PanelDetalle from './components/PanelDetalle.svelte'
+  import PanelZona from './components/PanelZona.svelte'
   import TablaPlan from './components/TablaPlan.svelte'
   import AlertaLluvia from './components/AlertaLluvia.svelte'
 
@@ -26,8 +30,7 @@
 
   /** @param {string} rol */
   function cambiarRol(rol) {
-    if (rol !== 'funcionario') return
-    territorio.rol = 'funcionario'
+    territorio.cambiarRol(rol)
   }
 </script>
 
@@ -58,7 +61,11 @@
   <div class="estado" role="status" aria-live="polite">
     <span class="girador" aria-hidden="true"></span>
     <p class="zb-title-md">Cargando el territorio…</p>
-    <p class="zb-body-sm">Se consultan las 14 zonas, el plan de prevención y las alertas de lluvia.</p>
+    <p class="zb-body-sm">
+      {territorio.esPublico
+        ? 'Se consultan las zonas agregadas, el plan de prevención y las alertas de lluvia.'
+        : 'Se consultan las 14 zonas, el plan de prevención y las alertas de lluvia.'}
+    </p>
   </div>
 {:else if territorio.error}
   <div class="estado error" role="alert">
@@ -80,44 +87,80 @@
 {:else if territorio.vista === 'mapa'}
   <main id="panel-mapa" class="vista mapa-vista" aria-labelledby="tab-mapa">
     <aside class="lateral zb-scroll" aria-label="Indicadores, filtros y prioridad">
-      <div class="kpis">
-        <KpiCard
-          etiqueta="Críticos"
-          valor={numero(territorio.kpis.criticos)}
-          detalle={`de ${numero(territorio.kpis.total)} inmuebles ${territorio.kpis.alcance}`}
-          tono="critico"
-          icono={iconCritico}
-        />
-        <KpiCard
-          etiqueta="Personas en riesgo"
-          valor={numero(territorio.kpis.personasCriticas)}
-          detalle="habitan predios críticos"
-          tono="alto"
-          icono={iconPersonas}
-        />
-        <KpiCard
-          etiqueta="Vulnerables"
-          valor={numero(territorio.kpis.vulnerablesCriticos)}
-          detalle="menores, mayores o con discapacidad"
-          tono="medio"
-          icono={iconPersonas}
-        />
-        <KpiCard
-          etiqueta="Obras 2026"
-          valor={numero(territorio.kpis.obrasSinVisita)}
-          detalle="sin visita registrada"
-          tono="neutral"
-          icono={iconObras}
-        />
-      </div>
+      {#if territorio.esPublico}
+        <div class="kpis publico">
+          <KpiCard
+            etiqueta="Zonas monitoreadas"
+            valor={`${numero(territorio.kpisPublicos.zonasMonitoreadas)} zonas`}
+            detalle={territorio.kpisPublicos.tiposAmenaza}
+            tono="neutral"
+            icono={iconZonas}
+          />
+          <KpiCard
+            etiqueta="Zonas en intervención prioritaria"
+            valor={`${numero(territorio.kpisPublicos.intervencionPrioritaria)} zonas`}
+            detalle="requieren reubicación o mitigación"
+            tono="alto"
+            icono={iconCritico}
+          />
+          <KpiCard
+            etiqueta="Estado climático actual"
+            valor={`${numero(territorio.kpisPublicos.zonasConAlerta)} zonas`}
+            detalle={`con precaución por lluvia · ${numero(
+              territorio.kpisPublicos.estacionesEnAlerta,
+            )} de ${numero(territorio.kpisPublicos.estacionesTotal)} estaciones`}
+            tono={territorio.kpisPublicos.zonasConAlerta > 0 ? 'critico' : 'bajo'}
+            icono={iconClima}
+          />
+        </div>
+      {:else}
+        <div class="kpis">
+          <KpiCard
+            etiqueta="Críticos"
+            valor={numero(territorio.kpis.criticos)}
+            detalle={`de ${numero(territorio.kpis.total)} inmuebles ${territorio.kpis.alcance}`}
+            tono="critico"
+            icono={iconCritico}
+          />
+          <KpiCard
+            etiqueta="Personas en riesgo"
+            valor={numero(territorio.kpis.personasCriticas)}
+            detalle="habitan predios críticos"
+            tono="alto"
+            icono={iconPersonas}
+          />
+          <KpiCard
+            etiqueta="Vulnerables"
+            valor={numero(territorio.kpis.vulnerablesCriticos)}
+            detalle="menores, mayores o con discapacidad"
+            tono="medio"
+            icono={iconPersonas}
+          />
+          <KpiCard
+            etiqueta="Obras 2026"
+            valor={numero(territorio.kpis.obrasSinVisita)}
+            detalle="sin visita registrada"
+            tono="neutral"
+            icono={iconObras}
+          />
+        </div>
+      {/if}
 
       <FiltrosPanel />
-      <RankingPrioridad />
+      {#if territorio.esPublico}
+        <ListaZonas />
+      {:else}
+        <RankingPrioridad />
+      {/if}
     </aside>
 
-    <section class="lienzo" aria-label="Mapa territorial">
+    <section class="lienzo" aria-label={territorio.esPublico ? 'Mapa de zonas' : 'Mapa territorial'}>
       <Mapa />
-      <PanelDetalle />
+      {#if territorio.esPublico}
+        <PanelZona />
+      {:else}
+        <PanelDetalle />
+      {/if}
     </section>
   </main>
 {:else if territorio.vista === 'plan'}
@@ -131,11 +174,22 @@
 {/if}
 
 <footer class="pie-pagina">
-  <p class="zb-label-sm">ZonaBQuilla · Gestión preventiva del riesgo · Barranquilla</p>
-  <p class="zb-label-sm zb-num">
-    {territorio.fuente === 'api' ? 'Fuente: API local' : 'Fuente: snapshot local'}
-    · {numero(territorio.inmuebles.length)} inmuebles · {numero(territorio.plan.length)} zonas
-  </p>
+  {#if territorio.esPublico}
+    <p class="zb-label-sm privacidad">
+      {territorio.privacidad ??
+        'Vista agregada por zona conforme a la Ley 1581 de 2012 (Habeas Data).'}
+    </p>
+    <p class="zb-label-sm zb-num">
+      {territorio.fuente === 'api' ? 'Fuente: API local' : 'Fuente: snapshot local'}
+      · {numero(territorio.plan.length)} zonas · {numero(territorio.estaciones.length)} estaciones
+    </p>
+  {:else}
+    <p class="zb-label-sm">ZonaBQuilla · Gestión preventiva del riesgo · Barranquilla</p>
+    <p class="zb-label-sm zb-num">
+      {territorio.fuente === 'api' ? 'Fuente: API local' : 'Fuente: snapshot local'}
+      · {numero(territorio.inmuebles.length)} inmuebles · {numero(territorio.plan.length)} zonas
+    </p>
+  {/if}
 </footer>
 
 <Snackbar closeTitle="Cerrar" />
@@ -188,6 +242,20 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--zb-space-md);
+  }
+
+  .kpis.publico {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .kpis.publico > :global(.kpi:last-child) {
+    grid-column: 1 / -1;
+  }
+
+  .privacidad {
+    flex: 1;
+    min-width: 0;
+    color: var(--m3c-on-surface-variant);
   }
 
   .lienzo {

@@ -1,13 +1,23 @@
 /**
- * Estado centralizado de la vista funcionario (runas de Svelte 5).
+ * Estado centralizado del tablero territorial (runas de Svelte 5).
  *
  * `datos` se guarda con `$state.raw` porque el snapshot es grande (910 fichas)
  * y nunca se muta en sitio: solo se reemplaza al recargar. Todo lo derivado
  * (filtros, KPIs, agrupaciones) se calcula con `$derived`/`$derived.by`.
+ *
+ * La aplicación arranca en `consulta_publica` (privacidad por diseño). El rol
+ * funcionario solo se activa a demanda y la API vuelve a aplicar el aislamiento
+ * de la Ley 1581 en cada cambio.
  */
 import { cargarTerritorio, simularNotificacion, ErrorApi } from '../services/apiClient.js'
+import {
+  etiquetaAmenazaCorta,
+  esMedidaPrioritaria,
+  listaNatural,
+} from '../lib/etiquetas.js'
 
 /** @typedef {'mapa' | 'plan' | 'alertas'} Vista */
+/** @typedef {'funcionario' | 'consulta_publica'} Rol */
 
 const FILTROS_INICIALES = {
   localidad: '',
@@ -17,6 +27,8 @@ const FILTROS_INICIALES = {
   soloObras2026: false,
 }
 
+const AMENAZAS_ORDEN = ['inundacion', 'deslizamiento', 'incendio_forestal']
+
 const sumar = (lista, selector) =>
   lista.reduce((total, item) => {
     const valor = Number(selector(item))
@@ -24,12 +36,14 @@ const sumar = (lista, selector) =>
   }, 0)
 
 const ordenarTexto = (a, b) => String(a).localeCompare(String(b), 'es')
+const ordenarZonas = (a, b) =>
+  String(a).localeCompare(String(b), 'es', { numeric: true, sensitivity: 'base' })
 
 class EstadoTerritorio {
   /** @type {Vista} */
   vista = $state('mapa')
-  /** @type {'funcionario' | 'publico'} */
-  rol = $state('funcionario')
+  /** @type {Rol} */
+  rol = $state('consulta_publica')
 
   cargando = $state(true)
   /** @type {string | null} */
@@ -40,6 +54,8 @@ class EstadoTerritorio {
   fuente = $state('api')
   /** @type {string | null} */
   generadoEn = $state(null)
+  /** @type {string | null} */
+  privacidad = $state(null)
 
   datos = $state.raw(/** @type {any} */ (null))
 
@@ -47,8 +63,14 @@ class EstadoTerritorio {
 
   /** @type {string | null} */
   seleccionadoId = $state(null)
+  /** Zona elegida en la vista pública (no altera los filtros). */
+  /** @type {string | null} */
+  zonaSeleccionada = $state(null)
   /** Contador para recentrar el mapa en el inmueble seleccionado. */
   enfoque = $state(0)
+
+  /** Evita que una respuesta vieja pise el rol recién elegido. */
+  tokenCarga = 0
 
   sim = $state({
     cargando: false,
@@ -60,13 +82,15 @@ class EstadoTerritorio {
     error: null,
   })
 
+  esPublico = $derived(this.rol === 'consulta_publica')
+
   inmuebles = $derived(this.datos?.inmuebles ?? [])
   plan = $derived(this.datos?.plan ?? [])
   alertas = $derived(this.datos?.alertas ?? [])
   geojson = $derived(this.datos?.geojson ?? { type: 'FeatureCollection', features: [] })
   auditoria = $derived(this.datos?.auditoria ?? {})
 
-  hayDatos = $derived(this.inmuebles.length > 0)
+  hayDatos = $derived(this.inmuebles.length > 0 || this.plan.length > 0)
 
   planPorZona = $derived.by(() => {
     /** @type {Map<string, any>} */
@@ -78,13 +102,15 @@ class EstadoTerritorio {
   })
 
   filtrosActivos = $derived(
-    Boolean(
-      this.filtros.localidad ||
-        this.filtros.barrio ||
-        this.filtros.idZona ||
-        this.filtros.tipoAmenaza ||
-        this.filtros.soloObras2026,
-    ),
+    this.esPublico
+      ? Boolean(this.filtros.localidad || this.filtros.tipoAmenaza)
+      : Boolean(
+          this.filtros.localidad ||
+            this.filtros.barrio ||
+            this.filtros.idZona ||
+            this.filtros.tipoAmenaza ||
+            this.filtros.soloObras2026,
+        ),
   )
 
   /** @returns {any[]} */
@@ -107,6 +133,22 @@ class EstadoTerritorio {
   })
 
   opciones = $derived.by(() => {
+    // En consulta pública no hay inmuebles: las opciones salen del plan agregado.
+    if (this.esPublico) {
+      const localidades = [...new Set(this.plan.map((z) => z.localidad).filter(Boolean))].sort(
+        ordenarTexto,
+      )
+      const zonas = this.plan
+        .filter((z) => z?.id_zona)
+        .map((z) => ({
+          valor: z.id_zona,
+          etiqueta: `${z.id_zona} · ${z.nombre_zona ?? ''}`.trim(),
+          tipo: z.tipo_amenaza,
+        }))
+        .sort((a, b) => ordenarZonas(a.valor, b.valor))
+      return { localidades, barrios: [], zonas }
+    }
+
     const base = this.inmuebles
     const localidades = [...new Set(base.map((i) => i.localidad).filter(Boolean))].sort(ordenarTexto)
 
@@ -136,6 +178,28 @@ class EstadoTerritorio {
     }
   })
 
+  /** Zonas visibles en la consulta pública, filtradas por localidad y amenaza. */
+  zonasPublicas = $derived.by(() => {
+    const { localidad, tipoAmenaza } = this.filtros
+    return this.plan
+      .filter((zona) => {
+        if (!zona?.id_zona) return false
+        if (localidad && zona.localidad !== localidad) return false
+        if (tipoAmenaza && zona.tipo_amenaza !== tipoAmenaza) return false
+        return true
+      })
+      .sort((a, b) => ordenarZonas(a.id_zona, b.id_zona))
+  })
+
+  /** Zona activa: selección pública o filtro de zona del funcionario. */
+  zonaActiva = $derived(this.esPublico ? this.zonaSeleccionada : this.filtros.idZona)
+
+  zonaDetalle = $derived(
+    this.esPublico && this.zonaSeleccionada
+      ? this.planPorZona.get(this.zonaSeleccionada) ?? null
+      : null,
+  )
+
   kpis = $derived.by(() => {
     const lista = this.filtrados
     const criticos = lista.filter((i) => i.nivel === 'Crítico')
@@ -152,6 +216,23 @@ class EstadoTerritorio {
       ),
       obrasSinVisita: lista.filter((i) => i.alerta_2026_sin_visita === true).length,
       alcance: this.filtrosActivos ? 'en el filtro actual' : 'en el territorio',
+    }
+  })
+
+  /** Indicadores agregados de la consulta pública (sin datos de hogares). */
+  kpisPublicos = $derived.by(() => {
+    const tiposPresentes = AMENAZAS_ORDEN.filter((tipo) =>
+      this.plan.some((zona) => zona.tipo_amenaza === tipo),
+    )
+    const prioritarias = this.plan.filter((zona) => esMedidaPrioritaria(zona.medida_recomendada))
+    return {
+      zonasMonitoreadas: this.plan.length,
+      tiposAmenaza: listaNatural(tiposPresentes.map(etiquetaAmenazaCorta)),
+      intervencionPrioritaria: prioritarias.length,
+      zonasConAlerta: this.alertasActivas,
+      zonasConEstacion: this.alertas.length,
+      estacionesEnAlerta: this.estaciones.filter((estacion) => estacion.enAlerta).length,
+      estacionesTotal: this.estaciones.length,
     }
   })
 
@@ -225,6 +306,23 @@ class EstadoTerritorio {
   }
 
   /**
+   * Cambia el rol y recarga el territorio sin recargar la página.
+   * Fail-closed: cualquier valor desconocido se trata como consulta pública.
+   * @param {string} rol
+   */
+  cambiarRol(rol) {
+    const normalizado = rol === 'funcionario' ? 'funcionario' : 'consulta_publica'
+    if (normalizado === this.rol) return
+
+    this.rol = normalizado
+    this.filtros = { ...FILTROS_INICIALES }
+    this.seleccionadoId = null
+    this.zonaSeleccionada = null
+    this.limpiarSimulacion()
+    this.cargar()
+  }
+
+  /**
    * Aplica un filtro manteniendo la cascada localidad → barrio → zona.
    * La validación se hace aquí, no en un `$effect`.
    * @param {keyof typeof FILTROS_INICIALES} clave
@@ -246,10 +344,19 @@ class EstadoTerritorio {
         this.filtros.idZona = ''
       }
     }
+
+    if (
+      this.esPublico &&
+      this.zonaSeleccionada &&
+      !this.zonasPublicas.some((zona) => zona.id_zona === this.zonaSeleccionada)
+    ) {
+      this.zonaSeleccionada = null
+    }
   }
 
   limpiarFiltros() {
     this.filtros = { ...FILTROS_INICIALES }
+    this.zonaSeleccionada = null
   }
 
   /** @param {string | null} id */
@@ -259,6 +366,21 @@ class EstadoTerritorio {
 
   cerrarDetalle() {
     this.seleccionadoId = null
+  }
+
+  /**
+   * Selecciona o alterna una zona en la consulta pública.
+   * @param {string} id
+   */
+  seleccionarZona(id) {
+    if (!this.esPublico) return
+    const zona = String(id ?? '').trim().toUpperCase()
+    if (!zona) return
+    this.zonaSeleccionada = this.zonaSeleccionada === zona ? null : zona
+  }
+
+  cerrarZona() {
+    this.zonaSeleccionada = null
   }
 
   limpiarSimulacion() {
@@ -271,32 +393,37 @@ class EstadoTerritorio {
   }
 
   async cargar() {
+    const token = ++this.tokenCarga
     this.cargando = true
     this.error = null
     try {
       const datos = await cargarTerritorio({ rol: this.rol })
+      if (token !== this.tokenCarga) return
       this.datos = datos
       this.fuente = datos.fuente
       this.aviso = datos.aviso
       this.generadoEn = datos.generadoEn
+      this.privacidad = datos.privacidad
     } catch (error) {
+      if (token !== this.tokenCarga) return
       this.datos = null
+      this.privacidad = null
       this.error =
         error instanceof ErrorApi || error instanceof Error
           ? error.message
           : 'No fue posible cargar los datos territoriales.'
     } finally {
-      this.cargando = false
+      if (token === this.tokenCarga) this.cargando = false
     }
   }
 
   /**
-   * Simula el envío para una zona. En Fase 1 se pide sin detalle individual
+   * Simula el envío para una zona. Se pide sin detalle individual
    * (Ley 1581: el detalle exige clave funcionario configurada en el backend).
    * @param {string} idZona
    */
   async simular(idZona) {
-    if (this.sim.cargando) return null
+    if (this.sim.cargando || this.esPublico) return null
     const zona = String(idZona ?? '').trim().toUpperCase()
     if (!zona) return null
 

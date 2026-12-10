@@ -32,19 +32,26 @@
     if (min === max) return `${decimal(min)} mm/h`
     return `${numero(min)}–${numero(max)} mm/h`
   }
+
+  const esPublico = $derived(territorio.esPublico)
 </script>
 
 <section class="alertas" aria-labelledby="titulo-alertas">
   <header class="alertas-cabecera">
     <div>
-      <h1 id="titulo-alertas" class="zb-headline-lg">Alerta temprana por lluvia</h1>
+      <h1 id="titulo-alertas" class="zb-headline-lg">
+        {esPublico ? 'Semáforo de lluvia por sector' : 'Alerta temprana por lluvia'}
+      </h1>
       <p class="zb-body-md subtitulo">
-        Acumulado pluviométrico actual frente al umbral preventivo por estación.
+        {esPublico
+          ? 'Estado de cada estación frente al umbral preventivo, con los valores registrados.'
+          : 'Acumulado pluviométrico actual frente al umbral preventivo por estación.'}
       </p>
     </div>
     <p class="resumen zb-label-md zb-num">
       <span class="resumen-cifra">{numero(territorio.alertasActivas)}</span>
-      de {numero(territorio.alertas.length)} zonas en alerta
+      de {numero(territorio.alertas.length)} zonas
+      {esPublico ? 'con precaución' : 'en alerta'}
     </p>
   </header>
 
@@ -62,7 +69,11 @@
             class:activo={estacion.enAlerta}
             class:normal={!estacion.enAlerta}
           >
-            {estacion.enAlerta ? 'Umbral superado' : 'Normal'}
+            {estacion.enAlerta
+              ? esPublico
+                ? 'Precaución por lluvia'
+                : 'Umbral superado'
+              : 'Normal'}
           </span>
         </header>
 
@@ -77,13 +88,15 @@
 
         <dl class="resumen-estacion">
           <div>
-            <dt class="zb-label-sm">Zonas en alerta</dt>
+            <dt class="zb-label-sm">{esPublico ? 'Zonas con precaución' : 'Zonas en alerta'}</dt>
             <dd class="zb-body-md zb-num">{estacion.zonasEnAlerta} de {estacion.totalZonas}</dd>
           </div>
-          <div>
-            <dt class="zb-label-sm">Hogares notificables</dt>
-            <dd class="zb-body-md zb-num">{numero(estacion.hogares)}</dd>
-          </div>
+          {#if !esPublico}
+            <div>
+              <dt class="zb-label-sm">Hogares notificables</dt>
+              <dd class="zb-body-md zb-num">{numero(estacion.hogares)}</dd>
+            </div>
+          {/if}
         </dl>
 
         <ul class="zonas-top" aria-label={`Zonas monitoreadas por ${estacion.nombre}`}>
@@ -103,7 +116,7 @@
           </p>
         {/if}
 
-        {#if prioritaria}
+        {#if prioritaria && !esPublico}
           <div class="accion-simulacion">
             <Button
               variant={estacion.enAlerta ? 'filled' : 'tonal'}
@@ -126,7 +139,8 @@
     {/each}
   </div>
 
-  {#if territorio.sim.error}
+  {#if !esPublico}
+    {#if territorio.sim.error}
     <section class="resultado error" aria-live="polite">
       <div class="resultado-cabecera">
         <h2 class="zb-title-md">No se pudo simular el envío</h2>
@@ -184,6 +198,7 @@
         </div>
       </div>
     </section>
+    {/if}
   {/if}
 
   {#if territorio.alertas.length > 0}
@@ -197,7 +212,9 @@
     </p>
   {/if}
 
-  <AuditoriaDatos />
+  {#if !esPublico}
+    <AuditoriaDatos />
+  {/if}
 </section>
 
 <style>

@@ -359,6 +359,73 @@ p {
   border-top-color: var(--m3c-surface-container-lowest);
 }
 
+/* ---- Etiquetas flotantes de zona (consulta pública) -------------------- */
+.zb-chip-ancla {
+  background: transparent;
+  border: none;
+}
+
+.zb-chip-zona {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--m3c-outline-variant);
+  border-radius: var(--zb-radius-full);
+  background-color: var(--m3c-surface-container-lowest);
+  box-shadow: var(--zb-shadow-flotante);
+  color: var(--m3c-on-surface);
+  font-family: var(--zb-font-body);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition:
+    box-shadow var(--zb-motion-estado),
+    transform var(--zb-motion-estado);
+}
+
+.zb-chip-zona:hover {
+  transform: translate(-50%, calc(-50% - 1px));
+}
+
+.zb-chip-zona.activo {
+  box-shadow:
+    0 0 0 2px var(--m3c-primary),
+    var(--zb-shadow-flotante);
+}
+
+.zb-chip-sep {
+  opacity: 0.5;
+}
+
+.zb-chip-reubicar {
+  background-color: var(--zb-riesgo-critico-bg);
+  border-color: color-mix(in srgb, var(--zb-riesgo-critico) 32%, transparent);
+  color: var(--zb-riesgo-critico-texto);
+}
+
+.zb-chip-mitigar {
+  background-color: var(--zb-riesgo-alto-bg);
+  border-color: color-mix(in srgb, var(--zb-riesgo-alto) 32%, transparent);
+  color: var(--zb-riesgo-alto-texto);
+}
+
+.zb-chip-vigilar {
+  background-color: var(--zb-riesgo-medio-bg);
+  border-color: color-mix(in srgb, var(--zb-riesgo-medio) 32%, transparent);
+  color: var(--zb-riesgo-medio-texto);
+}
+
+.zb-chip-comunicar {
+  background-color: var(--m3c-primary-container-subtle);
+  border-color: color-mix(in srgb, var(--m3c-primary) 28%, transparent);
+  color: var(--m3c-on-primary-container);
+}
+
 /* ---- Movimiento reducido ---------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   *,

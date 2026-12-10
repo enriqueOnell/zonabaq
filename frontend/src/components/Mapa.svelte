@@ -8,6 +8,7 @@
     NIVELES,
     estiloNivel,
     etiquetaAmenaza,
+    etiquetaMedidaCorta,
   } from '../lib/etiquetas.js'
   import { localidadCorta, numero, puntaje, texto } from '../lib/formato.js'
   import { territorio } from '../state/territorio.svelte.js'
@@ -16,6 +17,9 @@
   const ZOOM_INICIAL = 12
   const ZOOM_MAXIMO = 19
   const COLOR_CAUCE = '#2563eb'
+  // Tamaño aproximado de una etiqueta, para separar las que se solapan.
+  const ANCHO_ETIQUETA = 112
+  const ALTO_ETIQUETA = 22
 
   /** @type {HTMLElement | null} */
   let contenedor = $state.raw(null)
@@ -25,9 +29,21 @@
   let capaZonas = null
   /** @type {L.LayerGroup | null} */
   let capaInmuebles = null
+  /** @type {L.LayerGroup | null} */
+  let capaEtiquetas = null
   /** @type {L.Canvas | null} */
   let lienzoInmuebles = null
   let zonaPrevia = ''
+
+  /** @param {unknown} valor */
+  function claseMedida(valor) {
+    const medida = etiquetaMedidaCorta(valor).toLowerCase()
+    if (medida.startsWith('reubicar')) return 'reubicar'
+    if (medida.startsWith('mitigar')) return 'mitigar'
+    if (medida.startsWith('vigilar')) return 'vigilar'
+    if (medida.startsWith('comunicar')) return 'comunicar'
+    return 'otra'
+  }
 
   /**
    * @param {unknown} valor
@@ -78,7 +94,7 @@
   /** @param {any} capa */
   function restablecerEstilo(capa) {
     const feature = capa?.feature
-    capa.setStyle(estiloZona(feature, territorio.filtros.idZona === feature?.properties?.id_zona))
+    capa.setStyle(estiloZona(feature, territorio.zonaActiva === feature?.properties?.id_zona))
   }
 
   /** @param {any} feature */
@@ -107,6 +123,14 @@
 
   function centrar() {
     if (!mapa) return
+    // La consulta pública encuadra las zonas; el funcionario encuadra predios.
+    if (territorio.esPublico) {
+      if (capaZonas) {
+        mapa.flyToBounds(capaZonas.getBounds(), { padding: [24, 24], duration: 0.6 })
+      }
+      return
+    }
+
     const puntos = territorio.filtrados
       .filter(
         (inmueble) => Number.isFinite(inmueble.latitud) && Number.isFinite(inmueble.longitud),
@@ -159,15 +183,31 @@
     capaInmuebles = L.layerGroup().addTo(instancia)
     mapa = instancia
 
+    // Las etiquetas de zona son botones HTML dentro de un `divIcon`; la
+    // delegación mantiene el teclado y evita registrar 14 listeners de Leaflet.
+    /** @param {MouseEvent} evento */
+    const alClicEtiqueta = (evento) => {
+      const objetivo =
+        evento.target instanceof Element ? evento.target.closest('.zb-chip-zona') : null
+      if (!(objetivo instanceof HTMLElement)) return
+      const id = objetivo.dataset.zona
+      if (!id) return
+      evento.stopPropagation()
+      territorio.seleccionarZona(id)
+    }
+    instancia.getContainer().addEventListener('click', alClicEtiqueta)
+
     const observador = new ResizeObserver(() => instancia.invalidateSize())
     observador.observe(contenedor)
 
     return () => {
       observador.disconnect()
+      instancia.getContainer().removeEventListener('click', alClicEtiqueta)
       instancia.remove()
       mapa = null
       capaZonas = null
       capaInmuebles = null
+      capaEtiquetas = null
       lienzoInmuebles = null
     }
   })
@@ -176,7 +216,9 @@
   $effect(() => {
     const instancia = mapa
     const geojson = territorio.geojson
-    const zonaActiva = territorio.filtros.idZona
+    const zonaActiva = territorio.zonaActiva
+    const esPublico = territorio.esPublico
+    const visibles = new Set(territorio.zonasPublicas.map((zona) => zona.id_zona))
     if (!instancia) return
 
     if (capaZonas) {
@@ -185,6 +227,12 @@
     }
 
     const capa = L.geoJSON(geojson, {
+      filter: (feature) => {
+        if (!esPublico) return true
+        if (esCauce(feature)) return true
+        const id = feature?.properties?.id_zona
+        return !id || visibles.has(id)
+      },
       style: (feature) => estiloZona(feature, zonaActiva === feature?.properties?.id_zona),
       onEachFeature: (feature, layer) => {
         layer.bindTooltip(htmlZona(feature), {
@@ -203,7 +251,9 @@
         layer.on('click', () => {
           const id = feature?.properties?.id_zona
           if (!id) return
-          if (territorio.filtros.idZona === id) {
+          if (esPublico) {
+            territorio.seleccionarZona(id)
+          } else if (territorio.filtros.idZona === id) {
             territorio.fijarFiltro('idZona', '')
           } else {
             territorio.fijarFiltro('idZona', id)
@@ -216,13 +266,16 @@
   })
 
   // Inmuebles filtrados, en un renderer de canvas para sostener 910 puntos.
+  // La consulta pública nunca dibuja predios individuales.
   $effect(() => {
     const instancia = mapa
     const lista = territorio.filtrados
     const seleccionado = territorio.seleccionadoId
+    const esPublico = territorio.esPublico
     if (!instancia || !capaInmuebles || !lienzoInmuebles) return
 
     capaInmuebles.clearLayers()
+    if (esPublico) return
 
     for (const inmueble of lista) {
       const lat = Number(inmueble.latitud)
@@ -254,7 +307,7 @@
   // Al elegir una zona, encuadra sus polígonos.
   $effect(() => {
     const instancia = mapa
-    const idZona = territorio.filtros.idZona
+    const idZona = territorio.zonaActiva
     if (!instancia || !capaZonas) return
     if (!idZona) {
       zonaPrevia = ''
@@ -272,6 +325,127 @@
       const grupo = L.featureGroup(capasZona)
       instancia.flyToBounds(grupo.getBounds(), { padding: [32, 32], maxZoom: 15, duration: 0.6 })
     }
+  })
+
+  // Etiquetas flotantes por zona: código + medida recomendada (solo público).
+  // Se separan verticalmente cuando dos centros caen muy cerca en pantalla.
+  $effect(() => {
+    const instancia = mapa
+    const geojson = territorio.geojson
+    const visibles = territorio.zonasPublicas
+    const esPublico = territorio.esPublico
+    const activa = territorio.zonaSeleccionada
+    if (!instancia) return
+
+    if (capaEtiquetas) {
+      instancia.removeLayer(capaEtiquetas)
+      capaEtiquetas = null
+    }
+    if (!esPublico || !Array.isArray(geojson.features)) return
+
+    /** @type {Map<string, any>} */
+    const limites = new Map()
+    for (const feature of geojson.features) {
+      if (esCauce(feature)) continue
+      const id = feature?.properties?.id_zona
+      if (!id) continue
+      const capa = L.geoJSON(feature)
+      const bounds = capa.getBounds()
+      const previo = limites.get(id)
+      limites.set(id, previo ? previo.extend(bounds) : bounds)
+    }
+
+    const crear = () => {
+      if (capaEtiquetas) {
+        instancia.removeLayer(capaEtiquetas)
+        capaEtiquetas = null
+      }
+
+      /** @type {{ x: number, y: number }[]} */
+      const ocupados = []
+      const grupo = L.layerGroup()
+
+      // Orden espacial (arriba → abajo): evita que un id temprano empuje
+      // etiquetas lejanas y mantiene cada chip cerca de su polígono.
+      const entradas = visibles
+        .map((zona) => {
+          const bounds = limites.get(zona.id_zona)
+          if (!bounds) return null
+          return {
+            zona,
+            bounds,
+            centro: instancia.latLngToContainerPoint(bounds.getCenter()),
+          }
+        })
+        .filter((entrada) => entrada !== null)
+        .sort((a, b) => a.centro.y - b.centro.y || a.centro.x - b.centro.x)
+
+      for (const { zona, bounds, centro } of entradas) {
+        const id = zona.id_zona
+        let y = centro.y
+        for (let intento = 0; intento < 24; intento += 1) {
+          const salto =
+            intento === 0
+              ? 0
+              : (intento % 2 === 1 ? -1 : 1) * Math.ceil(intento / 2) * ALTO_ETIQUETA
+          const candidato = centro.y + salto
+          const choca = ocupados.some(
+            (punto) =>
+              Math.abs(punto.x - centro.x) < ANCHO_ETIQUETA &&
+              Math.abs(punto.y - candidato) < ALTO_ETIQUETA,
+          )
+          if (!choca) {
+            y = candidato
+            ocupados.push({ x: centro.x, y })
+            break
+          }
+        }
+
+        const medida = etiquetaMedidaCorta(zona.medida_recomendada)
+        const clases = ['zb-chip-zona', `zb-chip-${claseMedida(zona?.medida_recomendada)}`]
+        if (id === activa) clases.push('activo')
+        const html = `<button type="button" class="${clases.join(' ')}" data-zona="${escapar(
+          id,
+        )}" title="${escapar(zona?.nombre_zona ?? id)}"><span class="zb-chip-id">${escapar(
+          id,
+        )}</span><span class="zb-chip-sep" aria-hidden="true">·</span><span class="zb-chip-medida">${escapar(
+          medida,
+        )}</span></button>`
+
+        const destino = instancia.containerPointToLatLng(L.point(centro.x, y))
+        if (Math.abs(y - centro.y) > 1) {
+          const ancla = bounds.getCenter()
+          L.polyline([ancla, destino], {
+            color: '#475569',
+            weight: 1.2,
+            opacity: 0.5,
+            dashArray: '2 3',
+            interactive: false,
+          }).addTo(grupo)
+          L.circleMarker(ancla, {
+            radius: 2.2,
+            stroke: false,
+            fillColor: '#475569',
+            fillOpacity: 0.8,
+            interactive: false,
+          }).addTo(grupo)
+        }
+
+        L.marker(destino, {
+          icon: L.divIcon({ className: 'zb-chip-ancla', html, iconSize: [0, 0] }),
+          interactive: true,
+          keyboard: false,
+          zIndexOffset: 600,
+        }).addTo(grupo)
+      }
+
+      grupo.addTo(instancia)
+      capaEtiquetas = grupo
+    }
+
+    crear()
+    instancia.on('zoomend', crear)
+    return () => instancia.off('zoomend', crear)
   })
 
   // Al abrir el detalle, vuela al inmueble dejando espacio para la hoja lateral.
@@ -295,6 +469,7 @@
   })
 
   const totalFiltrado = $derived(territorio.filtrados.length)
+  const totalZonas = $derived(territorio.zonasPublicas.length)
 </script>
 
 <div class="mapa-envoltura">
@@ -302,27 +477,43 @@
     bind:this={contenedor}
     class="mapa"
     role="application"
-    aria-label="Mapa de riesgo territorial de Barranquilla con zonas de amenaza e inmuebles priorizados"
+    aria-label={territorio.esPublico
+      ? 'Mapa de las 14 zonas de amenaza de Barranquilla con la medida recomendada por zona'
+      : 'Mapa de riesgo territorial de Barranquilla con zonas de amenaza e inmuebles priorizados'}
   ></div>
 
   <div class="leyenda" aria-hidden="true">
-    <p class="leyenda-titulo zb-label-sm">Nivel de riesgo</p>
-    <ul class="leyenda-lista">
-      {#each Object.values(NIVELES).filter((nivel) => nivel.clave !== 'Sin dato') as nivel (nivel.clave)}
-        <li>
-          <span class="punto" style:background-color={nivel.color}></span>
-          {nivel.clave}
-        </li>
-      {/each}
-    </ul>
-    <div class="leyenda-separador"></div>
-    <p class="leyenda-titulo zb-label-sm">Zona por amenaza</p>
-    <ul class="leyenda-lista leyenda-zonas">
-      <li><span class="cuadro" style:background-color={COLOR_NIVEL_AMENAZA.alta}></span>Alta</li>
-      <li><span class="cuadro" style:background-color={COLOR_NIVEL_AMENAZA.media}></span>Media</li>
-      <li><span class="cuadro" style:background-color={COLOR_NIVEL_AMENAZA.baja}></span>Baja</li>
-      <li><span class="linea"></span>Cauce</li>
-    </ul>
+    {#if territorio.esPublico}
+      <p class="leyenda-titulo zb-label-sm">Amenaza de la zona</p>
+      <ul class="leyenda-lista leyenda-zonas">
+        <li><span class="cuadro" style:background-color={COLOR_NIVEL_AMENAZA.alta}></span>Alta</li>
+        <li><span class="cuadro" style:background-color={COLOR_NIVEL_AMENAZA.media}></span>Media</li>
+        <li><span class="cuadro" style:background-color={COLOR_NIVEL_AMENAZA.baja}></span>Baja</li>
+        <li><span class="linea"></span>Cauce</li>
+      </ul>
+      <div class="leyenda-separador"></div>
+      <p class="leyenda-nota zb-label-sm">
+        Cada etiqueta indica la medida recomendada. Toca una zona para ver su resumen.
+      </p>
+    {:else}
+      <p class="leyenda-titulo zb-label-sm">Nivel de riesgo</p>
+      <ul class="leyenda-lista">
+        {#each Object.values(NIVELES).filter((nivel) => nivel.clave !== 'Sin dato') as nivel (nivel.clave)}
+          <li>
+            <span class="punto" style:background-color={nivel.color}></span>
+            {nivel.clave}
+          </li>
+        {/each}
+      </ul>
+      <div class="leyenda-separador"></div>
+      <p class="leyenda-titulo zb-label-sm">Zona por amenaza</p>
+      <ul class="leyenda-lista leyenda-zonas">
+        <li><span class="cuadro" style:background-color={COLOR_NIVEL_AMENAZA.alta}></span>Alta</li>
+        <li><span class="cuadro" style:background-color={COLOR_NIVEL_AMENAZA.media}></span>Media</li>
+        <li><span class="cuadro" style:background-color={COLOR_NIVEL_AMENAZA.baja}></span>Baja</li>
+        <li><span class="linea"></span>Cauce</li>
+      </ul>
+    {/if}
   </div>
 
   <div class="acciones">
@@ -332,10 +523,19 @@
     </Button>
   </div>
 
-  <p class="resumen-visible">{numero(totalFiltrado)} inmuebles visibles</p>
+  <p class="resumen-visible">
+    {territorio.esPublico
+      ? `${numero(totalZonas)} zonas visibles`
+      : `${numero(totalFiltrado)} inmuebles visibles`}
+  </p>
   <p class="sr-only">
-    El mapa muestra {numero(totalFiltrado)} inmuebles filtrados y las 14 zonas de amenaza del
-    territorio. Usa el botón Centrar para encuadrar los resultados.
+    {#if territorio.esPublico}
+      El mapa muestra {numero(totalZonas)} zonas de amenaza con su medida recomendada. Usa el
+      botón Centrar para encuadrar el territorio.
+    {:else}
+      El mapa muestra {numero(totalFiltrado)} inmuebles filtrados y las 14 zonas de amenaza del
+      territorio. Usa el botón Centrar para encuadrar los resultados.
+    {/if}
   </p>
 </div>
 
@@ -425,6 +625,12 @@
     height: 1px;
     margin: 10px 0;
     background-color: var(--m3c-outline-variant);
+  }
+
+  .leyenda-nota {
+    max-width: 210px;
+    color: var(--m3c-on-surface-variant);
+    line-height: 14px;
   }
 
   .acciones {

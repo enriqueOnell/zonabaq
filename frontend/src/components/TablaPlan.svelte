@@ -13,6 +13,8 @@
   /** @type {'todas' | 'Reubicar' | 'Mitigar' | 'Vigilar' | 'Comunicar'} */
   let medida = $state('todas')
 
+  const esPublico = $derived(territorio.esPublico)
+
   const filas = $derived(
     [...territorio.plan]
       .filter((zona) => coincideMedida(zona.medida_recomendada, medida))
@@ -23,7 +25,11 @@
    * @param {string} idZona
    */
   function verEnMapa(idZona) {
-    territorio.fijarFiltro('idZona', idZona)
+    if (territorio.esPublico) {
+      if (territorio.zonaSeleccionada !== idZona) territorio.seleccionarZona(idZona)
+    } else {
+      territorio.fijarFiltro('idZona', idZona)
+    }
     territorio.cambiarVista('mapa')
   }
 </script>
@@ -31,7 +37,9 @@
 <section class="plan" aria-labelledby="titulo-plan">
   <header class="plan-cabecera">
     <div>
-      <h1 id="titulo-plan" class="zb-headline-lg">Plan de Prevención Territorial</h1>
+      <h1 id="titulo-plan" class="zb-headline-lg">
+        {esPublico ? 'Plan Público de Prevención Territorial' : 'Plan de Prevención Territorial'}
+      </h1>
       <p class="zb-body-md subtitulo">
         {numero(territorio.plan.length)} zonas priorizadas por orden de intervención.
       </p>
@@ -45,10 +53,16 @@
         {numero(territorio.meta.criticosDespues)}
         <span class="impacto-unidad">críticos</span>
       </p>
-      <p class="impacto-detalle zb-body-sm zb-num">
-        {numero(territorio.meta.personasSalen)} personas salen del nivel crítico
-        (−{numero(territorio.meta.porcentaje)}%)
-      </p>
+      {#if esPublico}
+        <p class="impacto-detalle zb-body-sm zb-num">
+          −{numero(territorio.meta.porcentaje)}% de criticidad en las zonas priorizadas
+        </p>
+      {:else}
+        <p class="impacto-detalle zb-body-sm zb-num">
+          {numero(territorio.meta.personasSalen)} personas salen del nivel crítico
+          (−{numero(territorio.meta.porcentaje)}%)
+        </p>
+      {/if}
     </div>
   </header>
 
@@ -71,78 +85,138 @@
     </div>
   {:else}
     <div class="tabla-envoltura zb-scroll">
-      <table class="tabla">
-        <caption class="sr-only">
-          Plan de prevención por zona: orden, amenaza, medida recomendada, justificación, meta de
-          reducción y personas que salen del nivel crítico.
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col" class="col-orden">Orden</th>
-            <th scope="col">Zona y localidad</th>
-            <th scope="col">Amenaza</th>
-            <th scope="col">Medida recomendada</th>
-            <th scope="col" class="col-justificacion">Justificación principal</th>
-            <th scope="col" class="col-meta">Meta</th>
-            <th scope="col" class="col-personas">Personas</th>
-            <th scope="col"><span class="sr-only">Acciones</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each filas as zona (zona.id_zona)}
-            {@const estilo = estiloMedida(zona.medida_recomendada)}
+      {#if esPublico}
+        <table class="tabla publica">
+          <caption class="sr-only">
+            Plan público por zona: localidad, amenaza, acción programada, justificación e impacto
+            esperado.
+          </caption>
+          <thead>
             <tr>
-              <td class="col-orden zb-num">
-                <span class="orden">#{numero(zona.orden_intervencion)}</span>
-              </td>
-              <td>
-                <div class="zona">
-                  <span class="zona-id zb-title-sm zb-num">{texto(zona.id_zona)}</span>
-                  <span class="zona-nombre zb-body-sm">{texto(zona.nombre_zona)}</span>
-                  <span class="zona-localidad zb-label-sm">{localidadCorta(zona.localidad)}</span>
-                </div>
-              </td>
-              <td>
-                <span class="zb-body-sm">{etiquetaAmenaza(zona.tipo_amenaza)}</span>
-              </td>
-              <td>
-                <span
-                  class="medida zb-label-md"
-                  style:background-color={estilo.fondo}
-                  style:color={estilo.texto}
-                >
-                  {texto(zona.medida_recomendada)}
-                </span>
-              </td>
-              <td class="col-justificacion">
-                <p class="justificacion zb-body-sm">{texto(zona.justificacion)}</p>
-              </td>
-              <td class="col-meta">
-                <span class="meta zb-body-sm zb-num">
-                  <strong>{numero(zona.criticos_antes)}</strong>
-                  <span aria-label="pasa a">→</span>
-                  <strong>{numero(zona.criticos_despues)}</strong>
-                  críticos
-                </span>
-              </td>
-              <td class="col-personas zb-num">
-                <span class="personas zb-body-sm">{numero(zona.personas_salen_critico)}</span>
-              </td>
-              <td class="col-accion">
-                <button
-                  type="button"
-                  class="accion"
-                  title={`Ver ${texto(zona.id_zona)} en el mapa`}
-                  aria-label={`Ver ${texto(zona.id_zona)} en el mapa`}
-                  onclick={() => verEnMapa(zona.id_zona)}
-                >
-                  <Icon icon={iconMapa} size={18} />
-                </button>
-              </td>
+              <th scope="col">Zona y localidad</th>
+              <th scope="col">Tipo de amenaza</th>
+              <th scope="col">Acción programada</th>
+              <th scope="col" class="col-justificacion">Justificación</th>
+              <th scope="col" class="col-meta">Impacto esperado</th>
             </tr>
-          {/each}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {#each filas as zona (zona.id_zona)}
+              {@const estilo = estiloMedida(zona.medida_recomendada)}
+              <tr>
+                <td>
+                  <button
+                    type="button"
+                    class="zona-boton"
+                    title={`Ver ${texto(zona.id_zona)} en el mapa`}
+                    onclick={() => verEnMapa(zona.id_zona)}
+                  >
+                    <span class="zona-id zb-title-sm zb-num">{texto(zona.id_zona)}</span>
+                    <span class="zona-nombre zb-body-sm">{texto(zona.nombre_zona)}</span>
+                    <span class="zona-localidad zb-label-sm">{localidadCorta(zona.localidad)}</span>
+                  </button>
+                </td>
+                <td>
+                  <span class="zb-body-sm">{etiquetaAmenaza(zona.tipo_amenaza)}</span>
+                </td>
+                <td>
+                  <span
+                    class="medida zb-label-md"
+                    style:background-color={estilo.fondo}
+                    style:color={estilo.texto}
+                  >
+                    {texto(zona.medida_recomendada)}
+                  </span>
+                </td>
+                <td class="col-justificacion">
+                  <p class="justificacion zb-body-sm">{texto(zona.justificacion)}</p>
+                </td>
+                <td class="col-meta">
+                  <span class="meta zb-body-sm zb-num">
+                    <strong>{numero(zona.criticos_antes)}</strong>
+                    <span aria-label="pasa a">→</span>
+                    <strong>{numero(zona.criticos_despues)}</strong>
+                    críticos
+                  </span>
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {:else}
+        <table class="tabla">
+          <caption class="sr-only">
+            Plan de prevención por zona: orden, amenaza, medida recomendada, justificación, meta de
+            reducción y personas que salen del nivel crítico.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" class="col-orden">Orden</th>
+              <th scope="col">Zona y localidad</th>
+              <th scope="col">Amenaza</th>
+              <th scope="col">Medida recomendada</th>
+              <th scope="col" class="col-justificacion">Justificación principal</th>
+              <th scope="col" class="col-meta">Meta</th>
+              <th scope="col" class="col-personas">Personas</th>
+              <th scope="col"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each filas as zona (zona.id_zona)}
+              {@const estilo = estiloMedida(zona.medida_recomendada)}
+              <tr>
+                <td class="col-orden zb-num">
+                  <span class="orden">#{numero(zona.orden_intervencion)}</span>
+                </td>
+                <td>
+                  <div class="zona">
+                    <span class="zona-id zb-title-sm zb-num">{texto(zona.id_zona)}</span>
+                    <span class="zona-nombre zb-body-sm">{texto(zona.nombre_zona)}</span>
+                    <span class="zona-localidad zb-label-sm">{localidadCorta(zona.localidad)}</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="zb-body-sm">{etiquetaAmenaza(zona.tipo_amenaza)}</span>
+                </td>
+                <td>
+                  <span
+                    class="medida zb-label-md"
+                    style:background-color={estilo.fondo}
+                    style:color={estilo.texto}
+                  >
+                    {texto(zona.medida_recomendada)}
+                  </span>
+                </td>
+                <td class="col-justificacion">
+                  <p class="justificacion zb-body-sm">{texto(zona.justificacion)}</p>
+                </td>
+                <td class="col-meta">
+                  <span class="meta zb-body-sm zb-num">
+                    <strong>{numero(zona.criticos_antes)}</strong>
+                    <span aria-label="pasa a">→</span>
+                    <strong>{numero(zona.criticos_despues)}</strong>
+                    críticos
+                  </span>
+                </td>
+                <td class="col-personas zb-num">
+                  <span class="personas zb-body-sm">{numero(zona.personas_salen_critico)}</span>
+                </td>
+                <td class="col-accion">
+                  <button
+                    type="button"
+                    class="accion"
+                    title={`Ver ${texto(zona.id_zona)} en el mapa`}
+                    aria-label={`Ver ${texto(zona.id_zona)} en el mapa`}
+                    onclick={() => verEnMapa(zona.id_zona)}
+                  >
+                    <Icon icon={iconMapa} size={18} />
+                  </button>
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
     </div>
   {/if}
 </section>
@@ -230,6 +304,10 @@
     min-width: 980px;
   }
 
+  .tabla.publica {
+    min-width: 900px;
+  }
+
   .tabla thead th {
     position: sticky;
     top: 0;
@@ -303,6 +381,22 @@
 
   .zona-localidad {
     color: var(--m3c-on-surface-variant);
+  }
+
+  .zona-boton {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 170px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .zona-boton:hover .zona-nombre {
+    color: var(--m3c-primary);
   }
 
   .medida {
