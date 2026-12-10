@@ -47,7 +47,9 @@ comprometidos en `backend/output/`.
   el cálculo territorial, el plan y las alertas; expone datos agregados o
   granulares según el rol.
 - **Frontend:** Svelte 5 con runas, Vite, m3-svelte/Material Design 3 y Leaflet.
-  Presenta mapa, plan, alertas, filtros y vistas diferenciadas por rol.
+  Presenta mapa, plan, alertas, filtros y vistas diferenciadas por rol. El
+  cambio entre Público y Funcionario se confirma desde un popover en la barra
+  superior, sin recargar la página.
 
 ---
 
@@ -136,6 +138,10 @@ La aplicación ofrece dos formas de consulta:
 - **`funcionario`:** habilita la vista territorial granular de inmuebles y
   hogares. Si `ZONABQUILLA_FUNCIONARIO_API_KEY` está configurada, el servidor
   exige el encabezado `X-API-Key` coincidente.
+
+El selector de rol en el frontend es un control de acceso rápido y no solicita
+credenciales; la autorización real se aplica en el backend según la
+configuración de la clave.
 
 La simulación de notificaciones comparte datos individuales solo cuando se
 solicita `incluir_detalle=true` y el entorno está autorizado por la clave

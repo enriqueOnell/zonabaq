@@ -37,7 +37,7 @@ src/
   theme.css                  # paleta generada con m3-svelte/etc/colors
   components/
     TopAppBar.svelte         # marca + pestañas según el rol + selector de rol
-    SegmentedRol.svelte      # Público | Funcionario (conmuta sin recargar)
+    SegmentedRol.svelte      # píldora de rol y popover de acceso rápido
     KpiCard.svelte           # tarjeta de indicador
     FiltrosPanel.svelte      # público: localidad + amenaza; funcionario: + barrio, zona y obras
     RankingPrioridad.svelte  # lista priorizada de inmuebles (solo funcionario)
@@ -57,9 +57,19 @@ src/
 ## Roles
 
 La aplicación arranca en **consulta pública** (`consulta_publica`) y permite
-cambiar a **funcionario** desde la barra superior sin recargar la página. Cada
-cambio vuelve a pedir `GET /api/territorio?rol={rol}` (con respaldo al snapshot)
-y reinicia filtros, selección y simulación.
+cambiar a **funcionario** desde la píldora de la barra superior sin recargar la
+página. Al abrirla, el popover permite preseleccionar un modo y confirmar el
+cambio con el botón principal; la acción secundaria cambia directamente al otro
+modo. La selección temporal del popover no cambia el rol activo hasta confirmar.
+
+El popover se cierra al hacer clic fuera o presionar `Esc`. Está anclado al
+extremo derecho de la píldora y limita su ancho al espacio disponible, también
+en pantallas móviles de 390 px. El selector es un acceso rápido de interfaz:
+no solicita usuario ni contraseña. El backend sigue aplicando la política de
+acceso configurada para el rol funcionario.
+
+Cada cambio confirmado vuelve a pedir `GET /api/territorio?rol={rol}` (con
+respaldo al snapshot) y reinicia filtros, selección y simulación.
 
 ### Consulta pública (Ley 1581 de 2012)
 
